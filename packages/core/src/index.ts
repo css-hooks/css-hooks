@@ -66,7 +66,7 @@ export type Hook =
 type Flag<Hooks extends readonly Hook[]> = Extract<Hooks[number], `%${string}`>;
 
 /** Style declarations that set a flag for an element and its descendants */
-type FlagStyle = { [P in `--${string}`]: string };
+type FlagStyle = Record<never, never>;
 
 const fallbackMarker = "var(--ch-revert-layer,revert-layer)";
 const fallbackMarkerPattern = new RegExp(
@@ -1689,7 +1689,7 @@ export type HooksSystem<
  */
 export function createHooksSystem<
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-  CSSProperties extends { [P: string]: any } = Record<string, unknown>,
+  CSSProperties extends { [P: string]: any } = object,
   CSSPropertyConflicts extends object = object,
 >(
   stringify: StringifyFn = String,

@@ -69,3 +69,10 @@ describe("`stringifyValue` function", () => {
     on("&", { marginTop: 1 }),
   );
 }
+
+// flag declarations work in merged and conditional styles
+{
+  const { on, enable, disable } = createHooks("%dark");
+  mergeStyles({}, enable("%dark"));
+  on("%dark", disable("%dark"));
+}
