@@ -250,6 +250,18 @@ describe("`mergeStyles` function", () => {
   });
 });
 
+it("supports flag controls from another factory", () => {
+  const { createHooks } = createHooksSystem();
+  const dark = createHooks("%dark");
+  const compact = createHooks("%compact");
+  const both = createHooks("%dark", "%compact");
+
+  assert.deepEqual(
+    compact.on("%compact", dark.disable("%dark")),
+    both.on("%compact", both.disable("%dark")),
+  );
+});
+
 it("produces JSON-serializable conditional styles", () => {
   const { on } = createHooksSystem().createHooks("&:hover");
   const conditionalStyle = on("&:hover", { color: "blue" });

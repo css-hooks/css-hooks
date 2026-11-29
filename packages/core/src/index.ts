@@ -1779,8 +1779,11 @@ export function createHooksSystem<
      */
     const empty = "var(--ch-empty, )";
 
+    const hashHook = (hook: string) =>
+      `${hook.startsWith("%") ? "F" : ""}${createHash(hook)}`;
+
     const hookHashes = new Map<string, string>(
-      hooks.map(hook => [hook, createHash(hook)]),
+      hooks.map(hook => [hook, hashHook(hook)]),
     );
 
     /**
@@ -1796,15 +1799,6 @@ export function createHooksSystem<
         "0s", // off (seed)
         "1s", // on (seed)
       ].map(suffix => hookVar(hash, suffix));
-
-    const flagKeys = new Set(
-      hooks
-        .filter(hook => hook.startsWith("%"))
-        .flatMap(hook => {
-          const hash = hookHashes.get(hook);
-          return hash ? flagVars(hash) : [];
-        }),
-    );
 
     const flagDeclarations = (flags: string[], enabled: boolean) => {
       if (flags.length === 0) {
@@ -1833,7 +1827,7 @@ export function createHooksSystem<
      *
      * @remarks
      * `suffix` is `"i"` when the condition should read the inherited flag
-     * variables (`--{hash}*i`) rather than the element's own (`--{hash}*`).
+     * variables (`--F{hash}*i`) rather than the element's own (`--F{hash}*`).
      */
     const buildExpression = (
       condition: string | Condition<string>,
@@ -1845,7 +1839,7 @@ export function createHooksSystem<
         const extraDecls: Record<string, string> = {};
         const valTrue = hoist(valueIfTrue, extraDecls);
         const valFalse = hoist(valueIfFalse, extraDecls);
-        const hookHash = hookHashes.get(condition) || createHash(condition);
+        const hookHash = hookHashes.get(condition) || hashHook(condition);
         const conditionSuffix = condition.startsWith("%") ? suffix : "";
         return [
           `var(${hookVar(hookHash, `1${conditionSuffix}`)},${valTrue})var(${hookVar(hookHash, `0${conditionSuffix}`)},${valFalse})`,
@@ -2045,7 +2039,7 @@ export function createHooksSystem<
             condition,
             overrideValue,
             fallbackMarker,
-            flagKeys.has(property) ? "i" : "",
+            property.startsWith("--F") ? "i" : "",
           );
           Object.assign(style, { [property]: value }, extraDecls);
         }
