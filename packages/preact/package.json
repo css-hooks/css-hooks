@@ -40,7 +40,7 @@
   "scripts": {
     "attw": "wireit",
     "build": "wireit",
-    "codegen": "npm run --silent start -w @scripts/css-property-conflicts -- --casing camel > src/css-property-conflicts.ts",
+    "codegen": "npm run --silent start -w @scripts/css-property-conflicts -- --casing camel --casing kebab > src/css-property-conflicts.ts",
     "prepublishOnly": "wireit",
     "test": "tsc && node --conditions @css-hooks/source --test test/index.ts test/quickstart.ts"
   },

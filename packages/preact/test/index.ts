@@ -64,9 +64,9 @@ describe("`stringifyValue` function", () => {
 {
   const { on } = createHooks("&");
   mergeStyles(
-    { margin: 0 },
-    // @ts-expect-error generated camelCase shorthand/longhand conflict
-    on("&", { marginTop: 1 }),
+    { marginBlock: "0px" },
+    // @ts-expect-error generated cross-casing alias conflict
+    on("&", { "margin-block": "1px" }),
   );
 }
 
