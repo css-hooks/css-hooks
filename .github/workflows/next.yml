@@ -88,7 +88,7 @@ jobs:
           npx tsc --project packages/react/tsconfig.json --noEmit
           npx tsc --project packages/solid/tsconfig.json --noEmit
 
-  test:
+  attw:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -102,14 +102,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run attw --workspaces --if-present
+
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The full workspace suite inventories CSS properties across all three browsers.
       - run: npx playwright install --with-deps chromium firefox webkit
+        if: matrix.browser == 'chromium'
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        if: matrix.browser != 'chromium'
       - run: npm test --workspaces --if-present
-      - run: npm test --workspace=@css-hooks/core
-        env:
-          BROWSER: firefox
-      - run: npm test --workspace=@css-hooks/core
-        env:
-          BROWSER: webkit
+        if: matrix.browser == 'chromium'
+      - run: node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
+        working-directory: packages/core
+        if: matrix.browser != 'chromium'
 
   docs:
     runs-on: ubuntu-latest
