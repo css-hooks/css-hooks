@@ -129,15 +129,17 @@ type MergeStyle<BaseStyle, OverrideStyle> = Omit<
   OverrideStyle;
 
 /**
- * Applies a style to a base style, ignoring null and undefined.
+ * Applies a style to a base style, ignoring false, null, and undefined.
  *
  * @typeParam BaseStyle - The accumulated style
- * @typeParam Style - The next style object, null, or undefined
+ * @typeParam Style - The next style object, false, null, or undefined
  */
 type ApplyStyle<
   BaseStyle,
-  Style extends object | null | undefined,
-> = Style extends null | undefined ? BaseStyle : MergeStyle<BaseStyle, Style>;
+  Style extends object | false | null | undefined,
+> = Style extends false | null | undefined
+  ? BaseStyle
+  : MergeStyle<BaseStyle, Style>;
 
 /**
  * Applies styles from left to right to produce their merged style type.
@@ -147,10 +149,10 @@ type ApplyStyle<
  */
 type MergeStyles<
   BaseStyle,
-  Styles extends readonly (object | null | undefined)[],
+  Styles extends readonly (object | false | null | undefined)[],
 > = Styles extends readonly [
-  infer Style extends object | null | undefined,
-  ...infer Rest extends readonly (object | null | undefined)[],
+  infer Style extends object | false | null | undefined,
+  ...infer Rest extends readonly (object | false | null | undefined)[],
 ]
   ? MergeStyles<ApplyStyle<BaseStyle, Style>, Rest>
   : BaseStyle;
@@ -159,14 +161,15 @@ type MergeStyles<
  * A style object that may be absent.
  *
  * @remarks
- * Optional means the entire style object may be `null` or `undefined`, not that
- * its properties are optional. This lets optional style objects be passed to
- * `mergeStyles` without first checking whether they are present.
+ * Optional means the entire style object may be `false`, `null`, or
+ * `undefined`, not that its properties are optional. This lets optional style
+ * objects be passed to `mergeStyles` without first checking whether they are
+ * present.
  *
  * @typeParam CSSProperties - The configured style object type
  */
 type OptionalStyle<CSSProperties extends object> =
-  CSSProperties | null | undefined;
+  CSSProperties | false | null | undefined;
 
 /**
  * Constrains a style against the known-present properties of preceding styles.
@@ -186,22 +189,23 @@ type OptionalStyle<CSSProperties extends object> =
 type CheckedStyle<
   CSSPropertyConflicts extends object,
   PreviousStyles extends readonly unknown[],
-  Style extends object | null | undefined,
+  Style extends object | false | null | undefined,
 > = Style &
-  (Style extends null | undefined
+  (Style extends false | null | undefined
     ? Style
-    : StyleConflictConstraint<
-        Style & object,
-        CSSPropertyConflicts,
-        PreviousStyles[number]
-      >);
+    : object &
+        StyleConflictConstraint<
+          Style & object,
+          CSSPropertyConflicts,
+          PreviousStyles[number]
+        >);
 
 /**
  * Determines the merged style type.
  *
  * @typeParam Styles - The styles to merge from left to right
  */
-type Merged<Styles extends readonly (object | null | undefined)[]> =
+type Merged<Styles extends readonly (object | false | null | undefined)[]> =
   MergeStyles<object, Styles>;
 
 /**
@@ -1675,7 +1679,9 @@ export function createHooksSystem<
     return `var(--${hash})`;
   };
 
-  const mergeStyles = (...styles: (object | null | undefined)[]): object => {
+  const mergeStyles = (
+    ...styles: (object | false | null | undefined)[]
+  ): object => {
     let result: Record<PropertyKey, unknown> = {};
     for (const style of styles) {
       if (!style) {
