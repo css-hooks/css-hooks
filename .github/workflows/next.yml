@@ -119,9 +119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
-    env:
-      BROWSER: ${{ matrix.browser }}
+        package: [core, preact, qwik, react, solid, tooling]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,16 +129,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The full workspace suite inventories CSS properties across all three browsers.
       - run: npx playwright install --with-deps chromium firefox webkit
-        if: matrix.browser == 'chromium'
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-        if: matrix.browser != 'chromium'
-      - run: npm test --workspaces --if-present
-        if: matrix.browser == 'chromium'
-      - run: node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
+      - run: npm test --workspace packages/${{ matrix.package }}
+        if: matrix.package != 'tooling'
+      - run: npm test --workspace scripts --workspace test --if-present
+        if: matrix.package == 'tooling'
+      - run: BROWSER=firefox node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
         working-directory: packages/core
-        if: matrix.browser != 'chromium'
+        if: matrix.package == 'core'
+      - run: BROWSER=webkit node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
+        working-directory: packages/core
+        if: matrix.package == 'core'
 
   docs:
     runs-on: ubuntu-latest
