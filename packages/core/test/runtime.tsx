@@ -64,10 +64,27 @@ describe("`mergeStyles` function", () => {
 
   it("ignores absent styles", () => {
     const baseStyle = { color: "red" };
-    const style = mergeStyles(baseStyle, undefined);
 
-    assert.deepEqual(style, baseStyle);
-    style satisfies typeof baseStyle;
+    for (const absent of [undefined, false, null] as const) {
+      const style = mergeStyles(baseStyle, absent);
+
+      assert.deepEqual(style, baseStyle);
+      style satisfies typeof baseStyle;
+      assert.deepEqual(mergeStyles(absent), {});
+      assert.deepEqual(
+        mergeStyles(absent, baseStyle, absent, { color: "blue" }, absent),
+        { color: "blue" },
+      );
+    }
+  });
+
+  it("merges styles guarded by a boolean condition", () => {
+    for (const condition of [false, true]) {
+      assert.deepEqual(
+        mergeStyles({ color: "red" }, condition && { color: "blue" }),
+        { color: condition ? "blue" : "red" },
+      );
+    }
   });
 
   it("hydrates conditional fallback markers", () => {

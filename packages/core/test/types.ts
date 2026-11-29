@@ -43,6 +43,14 @@ import { createHooksSystem } from "../src/index.ts";
 
   const { on, disable } = createHooks("&", "%dark");
 
+  const condition = Boolean(1);
+
+  mergeStyles(
+    condition && { marginTop: 0 },
+    // @ts-expect-error margin conflicts with a potentially present marginTop
+    on("&", { margin: 1 }),
+  );
+
   mergeStyles(
     {
       color: "red",
@@ -239,6 +247,38 @@ import { createHooksSystem } from "../src/index.ts";
     display: "block";
     opacity: 0.5;
   };
+}
+
+// mergeStyles accepts false and styles guarded by a boolean condition
+{
+  const { mergeStyles } = createHooksSystem<CSS.Properties>();
+  const condition = Boolean(1);
+
+  mergeStyles(false) satisfies object;
+  mergeStyles(false, { color: "red" }, false) satisfies { color: "red" };
+  mergeStyles(condition && { color: "red" }, {
+    display: "block",
+  }) satisfies CSS.Properties;
+
+  const style = mergeStyles({ color: "red" }, condition && { opacity: 0.5 });
+
+  style satisfies CSS.Properties;
+  style satisfies { color: "red" };
+  // @ts-expect-error opacity may be absent when condition is false
+  style satisfies { opacity: number };
+}
+
+// mergeStyles rejects primitives other than false
+{
+  const { mergeStyles } = createHooksSystem<CSS.Properties>();
+  // @ts-expect-error true is not a style
+  mergeStyles({}, true);
+  // @ts-expect-error a bare boolean may be true
+  mergeStyles({}, Boolean(1));
+  // @ts-expect-error zero is not a style
+  mergeStyles({}, 0);
+  // @ts-expect-error an empty string is not a style
+  mergeStyles({}, "");
 }
 
 // mergeStyles accepts up to 26 styles
