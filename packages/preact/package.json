@@ -1,14 +1,14 @@
 {
   "name": "@css-hooks/preact",
   "description": "CSS Hooks for Preact",
-  "version": "4.0.0-next.102",
+  "version": "4.0.0-next.103",
   "author": "Nick Saunders",
   "dependencies": {
-    "@css-hooks/core": "4.0.0-next.102"
+    "@css-hooks/core": "4.0.0-next.103"
   },
   "devDependencies": {
-    "@test/css-property-inventory": "4.0.0-next.102",
-    "@test/quickstart": "4.0.0-next.102",
+    "@test/css-property-inventory": "4.0.0-next.103",
+    "@test/quickstart": "4.0.0-next.103",
     "preact": "^11.0.0-0"
   },
   "files": [
