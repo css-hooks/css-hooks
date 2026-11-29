@@ -1,14 +1,14 @@
 {
   "name": "@css-hooks/react",
   "description": "CSS Hooks for React",
-  "version": "4.0.0-next.111",
+  "version": "4.0.0-next.112",
   "author": "Nick Saunders",
   "dependencies": {
-    "@css-hooks/core": "4.0.0-next.111"
+    "@css-hooks/core": "4.0.0-next.112"
   },
   "devDependencies": {
-    "@test/css-property-inventory": "4.0.0-next.111",
-    "@test/quickstart": "4.0.0-next.111",
+    "@test/css-property-inventory": "4.0.0-next.112",
+    "@test/quickstart": "4.0.0-next.112",
     "@types/react": "^19.0.4"
   },
   "files": [
