@@ -11,7 +11,7 @@ Creates a flavor of CSS Hooks tailored to a specific app framework.
 ```typescript
 export declare function createHooksSystem<CSSProperties extends {
     [P: string]: any;
-} = Record<string, unknown>, CSSPropertyConflicts extends object = object>(stringify?: StringifyFn): HooksSystem<CSSProperties, CSSPropertyConflicts>;
+} = object, CSSPropertyConflicts extends object = object>(stringify?: StringifyFn): HooksSystem<CSSProperties, CSSPropertyConflicts>;
 ```
 
 ## Parameters

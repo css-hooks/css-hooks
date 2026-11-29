@@ -163,6 +163,20 @@ import { createHooksSystem } from "../src/index.ts";
   "missing" satisfies Parameters<typeof hooks.enable>[0];
 }
 
+// flag declarations preserve custom property types across nested merges
+{
+  const { createHooks, mergeStyles } = createHooksSystem();
+  const { enable, disable } = createHooks("%dark");
+
+  for (const flags of [enable("%dark"), disable("%dark")]) {
+    const inner = mergeStyles({ "--color": "red", "--count": 3 }, flags);
+    const style = mergeStyles({ "--color": "blue", "--count": 1 }, inner);
+
+    style satisfies { "--color": "red"; "--count": 3 };
+    ({ "--color": "red", "--count": 3 }) satisfies typeof style;
+  }
+}
+
 // exact style inference across conditional styles
 {
   const { createHooks, mergeStyles } = createHooksSystem<
