@@ -1780,7 +1780,7 @@ export function createHooksSystem<
     const empty = "var(--ch-empty, )";
 
     const hashHook = (hook: string) =>
-      `${hook.startsWith("%") ? "F" : ""}${createHash(hook)}`;
+      `${hook.startsWith("%") ? "ch-flag-" : ""}${createHash(hook)}`;
 
     const hookHashes = new Map<string, string>(
       hooks.map(hook => [hook, hashHook(hook)]),
@@ -1827,7 +1827,8 @@ export function createHooksSystem<
      *
      * @remarks
      * `suffix` is `"i"` when the condition should read the inherited flag
-     * variables (`--F{hash}*i`) rather than the element's own (`--F{hash}*`).
+     * variables (`--ch-flag-{hash}*i`) rather than the element's own
+     * (`--ch-flag-{hash}*`).
      */
     const buildExpression = (
       condition: string | Condition<string>,
@@ -2039,7 +2040,7 @@ export function createHooksSystem<
             condition,
             overrideValue,
             fallbackMarker,
-            property.startsWith("--F") ? "i" : "",
+            property.startsWith("--ch-flag-") ? "i" : "",
           );
           Object.assign(style, { [property]: value }, extraDecls);
         }

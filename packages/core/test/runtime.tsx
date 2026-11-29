@@ -647,6 +647,33 @@ describe(`in ${selectedBrowser}`, () => {
         await assertColor("#restored-child", "purple");
       });
 
+      it("evaluates ordinary custom properties against current flag state", async () => {
+        const { createHooks, mergeStyles } = createHooksSystem<
+          CSS.Properties & { "--Foreground"?: string }
+        >();
+        const { styleSheet, on, enable, disable } = createHooks("%dark");
+        const foregroundStyle = mergeStyles(
+          { "--Foreground": "red", color: "var(--Foreground)" },
+          on("%dark", { "--Foreground": "blue" }),
+        );
+
+        await render(
+          <div
+            id="enabled"
+            style={mergeStyles(enable("%dark"), foregroundStyle)}
+          >
+            <div
+              id="disabled"
+              style={mergeStyles(disable("%dark"), foregroundStyle)}
+            />
+          </div>,
+          styleSheet(),
+        );
+
+        await assertColor("#enabled", "blue");
+        await assertColor("#disabled", "red");
+      });
+
       it("evaluates nested flag controls against inherited state", async () => {
         const { styleSheet, on, enable, disable } = createHooks(
           "%dark",
