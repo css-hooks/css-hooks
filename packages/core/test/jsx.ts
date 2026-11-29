@@ -18,7 +18,14 @@ export function jsx(
     ? ` style="${Object.entries(props.style)
         .map(
           ([property, value]) =>
-            `${property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}:${String(value)}`,
+            `${
+              property.startsWith("--")
+                ? property
+                : property.replace(
+                    /[A-Z]/g,
+                    letter => `-${letter.toLowerCase()}`,
+                  )
+            }:${String(value)}`,
         )
         .join(";")}"`
     : "";
