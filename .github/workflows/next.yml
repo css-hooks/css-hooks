@@ -68,10 +68,19 @@ jobs:
       - run: npm run build --workspaces --if-present
 
   typescript:
+    name: typescript ${{ matrix.label }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        version: [5.8, "latest", "next"]
+        include:
+          - label: "5"
+            version: "5.8"
+          - label: "6"
+            version: "6.0"
+          - label: "7"
+            version: "7.0"
+          - label: next
+            version: next
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
