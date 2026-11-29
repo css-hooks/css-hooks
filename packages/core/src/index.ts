@@ -5,17 +5,17 @@
  */
 
 /**
- * A hook or logical combination of hooks
+ * A term or logical combination thereof
  *
- * @typeParam Hook - The basic hook type to enhance with boolean operations
+ * @typeParam Term - The basic term type to enhance with Boolean operations
  *
  * @public
  */
-export type Condition<Hook> =
-  | Hook
-  | { and: Condition<Hook>[] }
-  | { or: Condition<Hook>[] }
-  | { not: Condition<Hook> };
+export type Condition<Term> =
+  | Term
+  | { and: Condition<Term>[] }
+  | { or: Condition<Term>[] }
+  | { not: Condition<Term> };
 
 /**
  * Converts a declaration value into a string.
@@ -75,143 +75,111 @@ const fallbackMarkerPattern = new RegExp(
 );
 
 /**
- * Extracts declaration keys known to be present.
+ * Extracts required keys.
  *
- * @remarks
- * Broad types such as `CSSProperties` have no known keys because their
- * properties are optional.
- *
- * @typeParam Style - The style from which to extract known declaration keys
+ * @typeParam Value - The value from which to extract required keys
  */
-type PresentKeys<Style> = Style extends object
+type RequiredKeys<Value> = Value extends object
   ? {
-      [P in keyof Style]-?: Record<never, never> extends Pick<Style, P>
+      [P in keyof Value]-?: Record<never, never> extends Pick<Value, P>
         ? never
         : P;
-    }[keyof Style]
+    }[keyof Value]
   : never;
 
 /**
- * Marks conflicting properties as `never`.
+ * Marks conflicting keys as `never`.
  *
- * @typeParam Style - The style being validated
- * @typeParam CSSPropertyConflicts - A map from CSS properties to the properties
- *   with which they conflict
- * @typeParam PreviousStyles - The previously merged styles whose known-present
- *   properties are checked for conflicts
+ * @typeParam Value - The object to validate
+ * @typeParam Conflicts - A map from keys to the keys with which they conflict
+ * @typeParam Previous - The preceding objects to check for conflicts
  */
-type StyleConflictConstraint<
-  Style extends object,
-  CSSPropertyConflicts extends object,
-  PreviousStyles,
+type ConflictConstraint<
+  Value extends object,
+  Conflicts extends object,
+  Previous,
 > = {
-  [P in PresentKeys<Style> & keyof Style]: P extends keyof CSSPropertyConflicts
-    ? Extract<
-        CSSPropertyConflicts[P],
-        PresentKeys<PreviousStyles>
-      > extends never
-      ? Style[P]
+  [P in RequiredKeys<Value> & keyof Value]: P extends keyof Conflicts
+    ? Extract<Conflicts[P], RequiredKeys<Previous>> extends never
+      ? Value[P]
       : never
-    : Style[P];
+    : Value[P];
 };
 
 /**
- * Applies the known-present properties of an override style to a base style.
+ * Combines two object types.
  *
- * @typeParam BaseStyle - The style being overridden
- * @typeParam OverrideStyle - The style whose known-present properties take
- *   precedence
+ * @typeParam Base - The object to override
+ * @typeParam Next - The override object
  */
-type MergeStyle<BaseStyle, OverrideStyle> = Omit<
-  BaseStyle,
-  PresentKeys<OverrideStyle>
-> &
-  OverrideStyle;
+type Override<Base, Next> = Omit<Base, RequiredKeys<Next>> & Next;
+
+/** Values that represent an absent object */
+type Absent = false | null | undefined;
 
 /**
- * Applies a style to a base style, ignoring false, null, and undefined.
+ * Applies an override.
  *
- * @typeParam BaseStyle - The accumulated style
- * @typeParam Style - The next style object, false, null, or undefined
+ * @typeParam Base - The object to override
+ * @typeParam Next - The override object
  */
-type ApplyStyle<
-  BaseStyle,
-  Style extends object | false | null | undefined,
-> = Style extends false | null | undefined
-  ? BaseStyle
-  : MergeStyle<BaseStyle, Style>;
+type ApplyOverride<Base, Next extends object | Absent> = Next extends Absent
+  ? Base
+  : Override<Base, Next>;
 
 /**
- * Applies styles from left to right to produce their merged style type.
+ * Applies a series of overrides.
  *
- * @typeParam BaseStyle - The initial accumulated style
- * @typeParam Styles - The styles to apply in order
+ * @remarks
+ * Overrides apply from left to right, giving the last one the highest
+ * precedence.
+ *
+ * @typeParam Base - The object to override
+ * @typeParam Values - The override objects
  */
-type MergeStyles<
-  BaseStyle,
-  Styles extends readonly (object | false | null | undefined)[],
-> = Styles extends readonly [
-  infer Style extends object | false | null | undefined,
-  ...infer Rest extends readonly (object | false | null | undefined)[],
+type ApplyOverrides<
+  Base,
+  Values extends readonly (object | Absent)[],
+> = Values extends readonly [
+  infer Next extends object | Absent,
+  ...infer Rest extends readonly (object | Absent)[],
 ]
-  ? MergeStyles<ApplyStyle<BaseStyle, Style>, Rest>
-  : BaseStyle;
+  ? ApplyOverrides<ApplyOverride<Base, Next>, Rest>
+  : Base;
 
 /**
- * A style object that may be absent.
+ * Checks an override for keys that conflict with previous objects.
  *
  * @remarks
- * Optional means the entire style object may be `false`, `null`, or
- * `undefined`, not that its properties are optional. This lets optional style
- * objects be passed to `mergeStyles` without first checking whether they are
- * present.
+ * The outer `Value &` preserves inference of supplied keys, preventing fallback
+ * to an all-optional style type that would bypass conflict checks.
  *
- * @typeParam CSSProperties - The configured style object type
+ * @typeParam Conflicts - A map from keys to the keys with which they conflict
+ * @typeParam Previous - A tuple of earlier argument types
+ * @typeParam Value - The current argument type, either an object or an absent
+ *   value
  */
-type OptionalStyle<CSSProperties extends object> =
-  CSSProperties | false | null | undefined;
+type CheckedOverride<
+  Conflicts extends object,
+  Previous extends readonly unknown[],
+  Value extends object | Absent,
+> = Value &
+  (Value extends Absent
+    ? Value
+    : object & ConflictConstraint<Value & object, Conflicts, Previous[number]>);
 
 /**
- * Constrains a style against the known-present properties of preceding styles.
+ * Determines the merged object type.
  *
- * @remarks
- * The outer `Style &` intentionally exposes `Style` outside the conditional
- * type so TypeScript infers the exact argument type before checking conflicts.
- * Using only the conditional type can instead widen the argument to the
- * configured style type, whose optional properties provide no known-present
- * keys to check.
- *
- * @typeParam CSSPropertyConflicts - A map from CSS properties to the properties
- *   with which they conflict
- * @typeParam PreviousStyles - The styles preceding the style being checked
- * @typeParam Style - The style being checked
+ * @typeParam Values - The objects to merge from left to right
  */
-type CheckedStyle<
-  CSSPropertyConflicts extends object,
-  PreviousStyles extends readonly unknown[],
-  Style extends object | false | null | undefined,
-> = Style &
-  (Style extends false | null | undefined
-    ? Style
-    : object &
-        StyleConflictConstraint<
-          Style & object,
-          CSSPropertyConflicts,
-          PreviousStyles[number]
-        >);
+type MergedObjects<Values extends readonly (object | Absent)[]> =
+  ApplyOverrides<object, Values>;
 
 /**
- * Determines the merged style type.
+ * Merges style objects.
  *
- * @typeParam Styles - The styles to merge from left to right
- */
-type Merged<Styles extends readonly (object | false | null | undefined)[]> =
-  MergeStyles<object, Styles>;
-
-/**
- * Merges style objects from left to right.
- *
- * @typeParam CSSProperties - The configured style object type
+ * @typeParam CSSProperties - The style object type
  * @typeParam CSSPropertyConflicts - A map from CSS properties to the properties
  *   with which they conflict
  */
@@ -219,1203 +187,1269 @@ type MergeStylesFn<
   CSSProperties extends object,
   CSSPropertyConflicts extends object,
 > = {
-  <const A extends OptionalStyle<CSSProperties>>(a: A): Merged<[A]>;
+  <const A extends CSSProperties | Absent>(a: A): MergedObjects<[A]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-  ): Merged<[A, B]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+  ): MergedObjects<[A, B]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-  ): Merged<[A, B, C]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+  ): MergedObjects<[A, B, C]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-  ): Merged<[A, B, C, D]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+  ): MergedObjects<[A, B, C, D]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-  ): Merged<[A, B, C, D, E]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+  ): MergedObjects<[A, B, C, D, E]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-  ): Merged<[A, B, C, D, E, F]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+  ): MergedObjects<[A, B, C, D, E, F]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-  ): Merged<[A, B, C, D, E, F, G]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+  ): MergedObjects<[A, B, C, D, E, F, G]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-  ): Merged<[A, B, C, D, E, F, G, H]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+  ): MergedObjects<[A, B, C, D, E, F, G, H]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-  ): Merged<[A, B, C, D, E, F, G, H, I]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L]>;
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S]>;
+  ): MergedObjects<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S]>;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T]>;
+  ): MergedObjects<
+    [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T]
+  >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U]>;
+  ): MergedObjects<
+    [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U]
+  >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
-    const V extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
+    const V extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-    v: CheckedStyle<
+    v: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U],
       V
     >,
-  ): Merged<[A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V]>;
+  ): MergedObjects<
+    [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V]
+  >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
-    const V extends OptionalStyle<CSSProperties>,
-    const W extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
+    const V extends CSSProperties | Absent,
+    const W extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-    v: CheckedStyle<
+    v: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U],
       V
     >,
-    w: CheckedStyle<
+    w: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V],
       W
     >,
-  ): Merged<
+  ): MergedObjects<
     [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W]
   >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
-    const V extends OptionalStyle<CSSProperties>,
-    const W extends OptionalStyle<CSSProperties>,
-    const X extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
+    const V extends CSSProperties | Absent,
+    const W extends CSSProperties | Absent,
+    const X extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-    v: CheckedStyle<
+    v: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U],
       V
     >,
-    w: CheckedStyle<
+    w: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V],
       W
     >,
-    x: CheckedStyle<
+    x: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W],
       X
     >,
-  ): Merged<
+  ): MergedObjects<
     [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X]
   >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
-    const V extends OptionalStyle<CSSProperties>,
-    const W extends OptionalStyle<CSSProperties>,
-    const X extends OptionalStyle<CSSProperties>,
-    const Y extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
+    const V extends CSSProperties | Absent,
+    const W extends CSSProperties | Absent,
+    const X extends CSSProperties | Absent,
+    const Y extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-    v: CheckedStyle<
+    v: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U],
       V
     >,
-    w: CheckedStyle<
+    w: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V],
       W
     >,
-    x: CheckedStyle<
+    x: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W],
       X
     >,
-    y: CheckedStyle<
+    y: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X],
       Y
     >,
-  ): Merged<
+  ): MergedObjects<
     [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y]
   >;
   <
-    const A extends OptionalStyle<CSSProperties>,
-    const B extends OptionalStyle<CSSProperties>,
-    const C extends OptionalStyle<CSSProperties>,
-    const D extends OptionalStyle<CSSProperties>,
-    const E extends OptionalStyle<CSSProperties>,
-    const F extends OptionalStyle<CSSProperties>,
-    const G extends OptionalStyle<CSSProperties>,
-    const H extends OptionalStyle<CSSProperties>,
-    const I extends OptionalStyle<CSSProperties>,
-    const J extends OptionalStyle<CSSProperties>,
-    const K extends OptionalStyle<CSSProperties>,
-    const L extends OptionalStyle<CSSProperties>,
-    const M extends OptionalStyle<CSSProperties>,
-    const N extends OptionalStyle<CSSProperties>,
-    const O extends OptionalStyle<CSSProperties>,
-    const P extends OptionalStyle<CSSProperties>,
-    const Q extends OptionalStyle<CSSProperties>,
-    const R extends OptionalStyle<CSSProperties>,
-    const S extends OptionalStyle<CSSProperties>,
-    const T extends OptionalStyle<CSSProperties>,
-    const U extends OptionalStyle<CSSProperties>,
-    const V extends OptionalStyle<CSSProperties>,
-    const W extends OptionalStyle<CSSProperties>,
-    const X extends OptionalStyle<CSSProperties>,
-    const Y extends OptionalStyle<CSSProperties>,
-    const Z extends OptionalStyle<CSSProperties>,
+    const A extends CSSProperties | Absent,
+    const B extends CSSProperties | Absent,
+    const C extends CSSProperties | Absent,
+    const D extends CSSProperties | Absent,
+    const E extends CSSProperties | Absent,
+    const F extends CSSProperties | Absent,
+    const G extends CSSProperties | Absent,
+    const H extends CSSProperties | Absent,
+    const I extends CSSProperties | Absent,
+    const J extends CSSProperties | Absent,
+    const K extends CSSProperties | Absent,
+    const L extends CSSProperties | Absent,
+    const M extends CSSProperties | Absent,
+    const N extends CSSProperties | Absent,
+    const O extends CSSProperties | Absent,
+    const P extends CSSProperties | Absent,
+    const Q extends CSSProperties | Absent,
+    const R extends CSSProperties | Absent,
+    const S extends CSSProperties | Absent,
+    const T extends CSSProperties | Absent,
+    const U extends CSSProperties | Absent,
+    const V extends CSSProperties | Absent,
+    const W extends CSSProperties | Absent,
+    const X extends CSSProperties | Absent,
+    const Y extends CSSProperties | Absent,
+    const Z extends CSSProperties | Absent,
   >(
     a: A,
-    b: CheckedStyle<CSSPropertyConflicts, [A], B>,
-    c: CheckedStyle<CSSPropertyConflicts, [A, B], C>,
-    d: CheckedStyle<CSSPropertyConflicts, [A, B, C], D>,
-    e: CheckedStyle<CSSPropertyConflicts, [A, B, C, D], E>,
-    f: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E], F>,
-    g: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
-    h: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
-    i: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
-    j: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
-    k: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
-    l: CheckedStyle<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J, K], L>,
-    m: CheckedStyle<
+    b: CheckedOverride<CSSPropertyConflicts, [A], B>,
+    c: CheckedOverride<CSSPropertyConflicts, [A, B], C>,
+    d: CheckedOverride<CSSPropertyConflicts, [A, B, C], D>,
+    e: CheckedOverride<CSSPropertyConflicts, [A, B, C, D], E>,
+    f: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E], F>,
+    g: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F], G>,
+    h: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G], H>,
+    i: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H], I>,
+    j: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I], J>,
+    k: CheckedOverride<CSSPropertyConflicts, [A, B, C, D, E, F, G, H, I, J], K>,
+    l: CheckedOverride<
+      CSSPropertyConflicts,
+      [A, B, C, D, E, F, G, H, I, J, K],
+      L
+    >,
+    m: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L],
       M
     >,
-    n: CheckedStyle<
+    n: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M],
       N
     >,
-    o: CheckedStyle<
+    o: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N],
       O
     >,
-    p: CheckedStyle<
+    p: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O],
       P
     >,
-    q: CheckedStyle<
+    q: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P],
       Q
     >,
-    r: CheckedStyle<
+    r: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q],
       R
     >,
-    s: CheckedStyle<
+    s: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R],
       S
     >,
-    t: CheckedStyle<
+    t: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S],
       T
     >,
-    u: CheckedStyle<
+    u: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T],
       U
     >,
-    v: CheckedStyle<
+    v: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U],
       V
     >,
-    w: CheckedStyle<
+    w: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V],
       W
     >,
-    x: CheckedStyle<
+    x: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W],
       X
     >,
-    y: CheckedStyle<
+    y: CheckedOverride<
       CSSPropertyConflicts,
       [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X],
       Y
     >,
-    z: CheckedStyle<
+    z: CheckedOverride<
       CSSPropertyConflicts,
       [
         A,
@@ -1446,7 +1480,7 @@ type MergeStylesFn<
       ],
       Z
     >,
-  ): Merged<
+  ): MergedObjects<
     [
       A,
       B,
@@ -1626,9 +1660,9 @@ export type HooksSystem<
    * contain incompatible properties defined by `CSSPropertyConflicts`, such as
    * overlapping shorthand/longhand declarations.
    *
-   * These checks use known-present keys. Broad types such as `CSSProperties` do
-   * not expose which properties are present, so their conflicts cannot be
-   * detected.
+   * These checks use known-present properties. Broad types such as
+   * `CSSProperties` do not expose which properties are present, so their
+   * conflicts cannot be detected.
    */
   mergeStyles: MergeStylesFn<CSSProperties, CSSPropertyConflicts>;
 };
@@ -1679,39 +1713,37 @@ export function createHooksSystem<
     return `var(--${hash})`;
   };
 
-  const mergeStyles = (
-    ...styles: (object | false | null | undefined)[]
-  ): object => {
+  const mergeStyles = (...styles: (object | Absent)[]): object => {
     let result: Record<PropertyKey, unknown> = {};
     for (const style of styles) {
       if (!style) {
         continue;
       }
       const merged = { ...result };
-      for (const property of Reflect.ownKeys(style)) {
-        if (!Object.prototype.propertyIsEnumerable.call(style, property)) {
+      for (const key of Reflect.ownKeys(style)) {
+        if (!Object.prototype.propertyIsEnumerable.call(style, key)) {
           continue;
         }
-        Reflect.deleteProperty(merged, property);
-        const value = (style as Record<PropertyKey, unknown>)[property];
+        Reflect.deleteProperty(merged, key);
+        const value = (style as Record<PropertyKey, unknown>)[key];
         if (
-          typeof property === "string" &&
+          typeof key === "string" &&
           typeof value === "string" &&
           value.includes(fallbackMarker)
         ) {
           // Preserve missing fallbacks so enclosing merges can supply them.
           const fallbackValue = hoist(
-            property in result
-              ? (stringify(result[property], property) ?? "revert-layer")
+            key in result
+              ? (stringify(result[key], key) ?? "revert-layer")
               : fallbackMarker,
             merged,
           );
-          merged[property] = value.replace(
+          merged[key] = value.replace(
             fallbackMarkerPattern,
             () => fallbackValue,
           );
         } else {
-          merged[property] = value;
+          merged[key] = value;
         }
       }
       result = merged;

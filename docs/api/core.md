@@ -52,7 +52,7 @@ Description
 
 </td><td>
 
-A hook or logical combination of hooks
+A term or logical combination thereof
 
 
 </td></tr>
