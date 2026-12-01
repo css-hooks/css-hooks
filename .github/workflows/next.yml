@@ -1,6 +1,8 @@
 name: next
 
 on:
+  schedule:
+    - cron: "17 6 * * *"
   pull_request:
     types:
       - opened
@@ -12,6 +14,7 @@ on:
 
 jobs:
   title:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: deepakputhraya/action-pr-title@v1.0.2
@@ -22,6 +25,7 @@ jobs:
           github_token: ${{ github.token }}
 
   commitlint:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +42,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx prettier -c "**/*.{json,md,yml}"
+      - run: npx prettier -c "**/*.{js,ts,tsx,json,md,yml}"
 
   eslint:
     runs-on: ubuntu-latest
@@ -63,8 +67,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build --workspaces --if-present
 
-  test:
+  typescript:
+    name: typescript ${{ matrix.label }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - label: "5"
+            version: "5.8"
+          - label: "6"
+            version: "6.0"
+          - label: "7"
+            version: "7.0"
+          - label: next
+            version: next
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,14 +88,58 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm install --no-save typescript@${{ matrix.version }}
+      - name: build
+        run: |
+          npx tsc --project packages/core/tsconfig.json --noEmit
+          npx tsc --project packages/preact/tsconfig.json --noEmit
+          npx tsc --project packages/qwik/tsconfig.json --noEmit
+          npx tsc --project packages/react/tsconfig.json --noEmit
+          npx tsc --project packages/solid/tsconfig.json --noEmit
+
+  attw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run attw --workspaces --if-present
+
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [core, preact, qwik, react, solid, tooling]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm test --workspaces --if-present
-      - run: npm test --workspace=@css-hooks/core
-        env:
-          BROWSER: firefox
-      - run: npm test --workspace=@css-hooks/core
-        env:
-          BROWSER: webkit
+      - run: npm test --workspace packages/${{ matrix.package }}
+        if: matrix.package != 'tooling'
+      - run: npm test --workspace scripts --workspace test --if-present
+        if: matrix.package == 'tooling'
+      - run: BROWSER=firefox node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
+        working-directory: packages/core
+        if: matrix.package == 'core'
+      - run: BROWSER=webkit node --import tsx --conditions @css-hooks/source --test test/runtime.tsx
+        working-directory: packages/core
+        if: matrix.package == 'core'
 
   docs:
     runs-on: ubuntu-latest
@@ -97,5 +157,24 @@ jobs:
             echo 'Error: API documentation is out of sync with code changes.'
             echo 'Please run "npm run docs" locally and commit the updated markdown files.'
             git status --porcelain docs/api
+            exit 1
+          fi
+
+  codegen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run codegen --workspaces --if-present
+      - name: check
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            echo 'Error: Generated files are out of sync.'
+            echo 'Please run "npm run codegen --workspaces --if-present" locally and commit the updated files.'
+            git status --porcelain
             exit 1
           fi

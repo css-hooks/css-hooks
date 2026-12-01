@@ -4,17 +4,17 @@
 
 ## Condition type
 
-Represents the conditions under which a given hook or declaration applies.
+A term or logical combination thereof
 
 **Signature:**
 
 ```typescript
-export type Condition<S> = S | {
-    and: Condition<S>[];
+export type Condition<Term> = Term | {
+    and: Condition<Term>[];
 } | {
-    or: Condition<S>[];
+    or: Condition<Term>[];
 } | {
-    not: Condition<S>;
+    not: Condition<Term>;
 };
 ```
 **References:** [Condition](./core.condition.md)
