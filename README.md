@@ -1,29 +1,20 @@
 <div align="center">
-  <a id="logomark" href="https://next.css-hooks.com"><img alt="CSS Hooks" src=".github/logomark.svg" height="128" /></a><br/><br/>
+  <a id="logomark" href="https://css-hooks.com"><img alt="CSS Hooks" src=".github/logomark.svg" height="128" /></a><br/><br/>
   <div id="wordmark">
-    <a href="https://next.css-hooks.com#gh-light-mode-only"><img alt="CSS Hooks" src=".github/wordmark-dark.svg" width="256"></a>
-    <a href="https://next.css-hooks.com#gh-dark-mode-only"><img alt="CSS Hooks" src=".github/wordmark-light.svg" width="256"></a>
+    <a href="https://css-hooks.com#gh-light-mode-only"><img alt="CSS Hooks" src=".github/wordmark-dark.svg" width="256"></a>
+    <a href="https://css-hooks.com#gh-dark-mode-only"><img alt="CSS Hooks" src=".github/wordmark-light.svg" width="256"></a>
   </div>
 </div>
 
 <br/>
 
 <div align="center" id="badges">
-  <a href="https://github.com/css-hooks/css-hooks/tree/v4.0.0-next.113"><img src="https://img.shields.io/badge/tag-v4.0.0--next.113-ffd700" alt="tag v4.0.0-next.113"></a>
-  <a href="https://www.npmjs.com/package/@css-hooks/core/v/4.0.0-next.113"><img src="https://img.shields.io/badge/npm-v4.0.0--next.113-ffd700" alt="npm version"></a>
-  <a href="https://github.com/css-hooks/css-hooks/blob/v4.0.0-next.113/LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffd700" alt="license"></a>
+  <a href="https://github.com/css-hooks/css-hooks/tree/v4.0.0"><img src="https://img.shields.io/badge/tag-v4.0.0-663399" alt="tag v4.0.0"></a>
+  <a href="https://www.npmjs.com/package/@css-hooks/core/v/4.0.0"><img src="https://img.shields.io/badge/npm-v4.0.0-663399" alt="npm version"></a>
+  <a href="https://github.com/css-hooks/css-hooks/blob/v4.0.0/LICENSE"><img src="https://img.shields.io/badge/license-MIT-663399" alt="license"></a>
 </div>
 
 ---
-
-<!-- next-branch-warning:start -->
-
-<!-- prettier-ignore -->
-> [!WARNING]
-> This is the **`next`** branch, tracking the upcoming release. For the latest stable code,
-> switch to the [`latest`](https://github.com/css-hooks/css-hooks/tree/latest) branch.
-
-<!-- next-branch-warning:end -->
 
 ## Overview
 

@@ -1,6 +1,6 @@
 {
   "create": "npm create qwik@rc empty css-hooks-playground",
-  "install": "npm install @css-hooks/qwik@next",
+  "install": "npm install @css-hooks/qwik",
   "steps": [
     {
       "source": "css.ts",

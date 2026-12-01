@@ -29,7 +29,7 @@ Copy this prompt into a coding agent to perform the migration:
 > Migrate this project from CSS Hooks v3 to v4.
 >
 > Use this migration guide:
-> https://next.css-hooks.com/docs/migration/v4/
+> https://css-hooks.com/docs/migration/v4/
 >
 > In particular:
 >
