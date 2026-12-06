@@ -45,7 +45,8 @@ jobs:
 
       - run: npm start -w @scripts/release-content -- --ref v${{ steps.version.outputs.NEW_VERSION }}
 
-      - uses: EndBug/add-and-commit@v9
+      - id: release_commit
+        uses: EndBug/add-and-commit@v9
         with:
           add: package.json package-lock.json README.md docs **/package.json packages/*/test/quickstart/steps.json
           message: "misc: release v${{ steps.version.outputs.NEW_VERSION }}"
@@ -56,7 +57,7 @@ jobs:
         with:
           token: ${{ steps.app_token.outputs.token }}
           tag_name: v${{ steps.version.outputs.NEW_VERSION }}
-          target_commitish: ${{ github.ref_name }}
+          target_commitish: ${{ steps.release_commit.outputs.commit_long_sha }}
           prerelease: ${{ github.ref_name == 'next' }}
           body: ${{ steps.version.outputs.RELEASE_BODY }}
 
