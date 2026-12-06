@@ -10,6 +10,11 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: release
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
