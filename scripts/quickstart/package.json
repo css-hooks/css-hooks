@@ -1,6 +1,6 @@
 {
   "name": "@scripts/quickstart",
-  "version": "4.0.1-next.1",
+  "version": "4.0.1-next.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "test": "node --test render.test.ts"
   },
   "dependencies": {
-    "@test/quickstart": "4.0.1-next.1",
+    "@test/quickstart": "4.0.1-next.2",
     "prettier": "^3.6.2"
   }
 }

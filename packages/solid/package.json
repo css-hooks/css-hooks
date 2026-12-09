@@ -1,14 +1,14 @@
 {
   "name": "@css-hooks/solid",
   "description": "CSS Hooks for Solid",
-  "version": "4.0.1-next.1",
+  "version": "4.0.1-next.2",
   "author": "Nick Saunders",
   "dependencies": {
-    "@css-hooks/core": "4.0.1-next.1"
+    "@css-hooks/core": "4.0.1-next.2"
   },
   "devDependencies": {
     "@solidjs/web": "^2.0.0-rc.6",
-    "@test/quickstart": "4.0.1-next.1"
+    "@test/quickstart": "4.0.1-next.2"
   },
   "files": [
     "cjs",
