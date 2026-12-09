@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node main.ts"
+    "start": "node main.ts",
+    "test": "tsc && node --test"
   },
   "dependencies": {
     "semver": "^7.5.3"
