@@ -1,6 +1,6 @@
 {
   "name": "@scripts/calculate-version",
-  "version": "4.0.1-next.2",
+  "version": "4.0.1-next.3",
   "private": true,
   "type": "module",
   "scripts": {
