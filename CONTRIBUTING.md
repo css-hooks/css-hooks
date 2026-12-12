@@ -190,3 +190,10 @@ differ from the checks in [next.yml](.github/workflows/next.yml).
 
 Match the pull request title to the commit header and the pull request
 description to the commit body.
+
+### Releases
+
+Merge PRs into `next` using merge commits, not squash or rebase. Only those
+direct merges affect versions and release notes; internal feature-branch merges
+are ignored. Promote `next` into `latest` through the managed
+`misc: release latest` PR, also using a merge commit.
