@@ -32,6 +32,7 @@
   "scripts": {
     "attw": "wireit",
     "build": "wireit",
+    "codegen": "npm run --silent start -w @scripts/css-property-conflicts > src/css-property-conflicts.ts",
     "prepublishOnly": "wireit",
     "test": "tsc && node --import tsx --conditions @css-hooks/source --test test/runtime.tsx test/quickstart.ts"
   },

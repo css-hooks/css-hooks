@@ -69,6 +69,17 @@ Represents the function used to declare hooks and related configuration.
 </td></tr>
 <tr><td>
 
+[CSSPropertyConflicts](./core.csspropertyconflicts.md)
+
+
+</td><td>
+
+A map of conflicting CSS property names
+
+
+</td></tr>
+<tr><td>
+
 [Hook](./core.hook.md)
 
 

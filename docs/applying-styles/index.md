@@ -143,6 +143,16 @@ const baseStyle = {
 ```
 
 Conflict checking is automatically enabled for the React, Preact, Solid, and
-Qwik framework integrations. Custom integrations built directly with
-`@css-hooks/core` can enable conflict checking by supplying a property-conflict
-map.
+Qwik framework integrations. To enable it in a custom integration built with
+`@css-hooks/core`, pass `CSSPropertyConflicts` as the second type argument to
+`createHooksSystem`:
+
+```typescript
+import type { CSSPropertyConflicts } from "@css-hooks/core";
+import { createHooksSystem } from "@css-hooks/core";
+
+const { createHooks, mergeStyles } = createHooksSystem<
+  CSSProperties,
+  CSSPropertyConflicts
+>();
+```

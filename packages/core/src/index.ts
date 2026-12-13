@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 
+export type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
+
 /**
  * A term or logical combination thereof
  *
