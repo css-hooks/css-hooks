@@ -1,6 +1,6 @@
 {
   "name": "@scripts/release-content",
-  "version": "4.0.1-next.4",
+  "version": "4.0.1-next.5",
   "private": true,
   "type": "module",
   "scripts": {
