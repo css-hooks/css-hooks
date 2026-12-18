@@ -1,15 +1,15 @@
 {
   "name": "@css-hooks/qwik",
   "description": "CSS Hooks for Qwik",
-  "version": "4.0.1-next.5",
+  "version": "4.1.0-next.0",
   "author": "Nick Saunders",
   "dependencies": {
-    "@css-hooks/core": "4.0.1-next.5"
+    "@css-hooks/core": "4.1.0-next.0"
   },
   "devDependencies": {
     "@qwik.dev/core": "^2.0.0-beta.30",
-    "@test/css-property-inventory": "4.0.1-next.5",
-    "@test/quickstart": "4.0.1-next.5"
+    "@test/css-property-inventory": "4.1.0-next.0",
+    "@test/quickstart": "4.1.0-next.0"
   },
   "files": [
     "cjs",
