@@ -223,21 +223,17 @@ export function buildCSSPropertyConflictData() {
  *
  * @returns The formatted TypeScript source
  */
-export async function renderCSSPropertyConflicts(
-  {
-    declarationToProperty,
-    propertyDeclarations,
-    propertyConflicts,
-  }: ReturnType<typeof buildCSSPropertyConflictData>,
-  casings: ReadonlySet<Parameters<typeof hasCasing>[1]>,
-) {
-  if (casings.size === 0) {
-    throw new Error("At least one CSS property casing is required");
-  }
-
+export async function renderCSSPropertyConflicts({
+  declarationToProperty,
+  propertyDeclarations,
+  propertyConflicts,
+}: ReturnType<typeof buildCSSPropertyConflictData>) {
   const selectedDeclarations = new Set(
-    [...declarationToProperty.keys()].filter(declaration =>
-      [...casings].some(casing => hasCasing(declaration, casing)),
+    [...declarationToProperty.keys()].filter(
+      declaration =>
+        (/^[A-Za-z][A-Za-z0-9]*$/.test(declaration) &&
+          !/^webkit[A-Z]/.test(declaration)) ||
+        /^-?[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(declaration),
     ),
   );
   const declarationConflicts = new Map(
@@ -277,17 +273,6 @@ export type CSSPropertyConflicts = ${renderSetMap(declarationConflicts)};
 `,
     { ...prettierConfig, parser: "typescript" },
   );
-}
-
-/** Returns whether a CSS declaration uses the specified casing. */
-function hasCasing(declaration: string, casing: "camel" | "kebab") {
-  if (casing === "camel") {
-    return (
-      /^[A-Za-z][A-Za-z0-9]*$/.test(declaration) &&
-      !/^webkit[A-Z]/.test(declaration)
-    );
-  }
-  return /^-?[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(declaration);
 }
 
 /** Classifies a member of a logical property group. */

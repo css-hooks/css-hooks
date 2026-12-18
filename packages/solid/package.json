@@ -33,7 +33,6 @@
   "scripts": {
     "attw": "wireit",
     "build": "wireit",
-    "codegen": "npm run --silent start -w @scripts/css-property-conflicts -- --casing kebab > src/css-property-conflicts.ts",
     "prepublishOnly": "wireit",
     "test": "tsc && node --conditions @css-hooks/source --test test/index.ts test/quickstart.ts"
   },
