@@ -729,20 +729,6 @@ export default function Home({
               </p>
             </Testimonial>
             <Testimonial
-              href="https://twitter.com/ryanflorence/status/1729501647313748410"
-              author={
-                <TestimonialAuthor
-                  name="Ryan Florence"
-                  handle="ryanflorence"
-                  avatar="https://github.com/ryanflorence.png"
-                />
-              }
-            >
-              <p style={{ margin: 0 }}>
-                That’s how I always wished the style prop worked!
-              </p>
-            </Testimonial>
-            <Testimonial
               href="https://twitter.com/mryechkin/status/1730695960781545538"
               author={
                 <TestimonialAuthor
@@ -775,6 +761,35 @@ export default function Home({
               <p style={{ margin: 0 }}>Will be trying it out for sure!</p>
             </Testimonial>
             <Testimonial
+              href="https://x.com/colinhacks/status/2130369166389727617"
+              author={
+                <TestimonialAuthor
+                  name="Colin McDonnell"
+                  handle="colinhacks"
+                  avatar="https://github.com/colinhacks.png"
+                />
+              }
+            >
+              <p style={{ margin: 0 }}>
+                css hooks is still one of the coolest and most underutilized
+                things in frontend
+              </p>
+            </Testimonial>
+            <Testimonial
+              href="https://twitter.com/ryanflorence/status/1729501647313748410"
+              author={
+                <TestimonialAuthor
+                  name="Ryan Florence"
+                  handle="ryanflorence"
+                  avatar="https://github.com/ryanflorence.png"
+                />
+              }
+            >
+              <p style={{ margin: 0 }}>
+                That’s how I always wished the style prop worked!
+              </p>
+            </Testimonial>
+            <Testimonial
               href="https://twitter.com/Julien_Delort/status/1730949885891842315"
               author={
                 <TestimonialAuthor
@@ -786,21 +801,6 @@ export default function Home({
             >
               <p style={{ margin: 0 }}>
                 I was _hooked_ at &quot;no build step&quot;!
-              </p>
-            </Testimonial>
-            <Testimonial
-              href="https://twitter.com/b_e_n_t_e_n_/status/1733210680030072993"
-              author={
-                <TestimonialAuthor
-                  name="Benton Boychuk-Chorney"
-                  handle="b_e_n_t_e_n_"
-                  avatar="https://github.com/b3nten.png"
-                />
-              }
-            >
-              <p style={{ margin: 0 }}>
-                I’m curious if there is a &quot;catch&quot; to css hooks,
-                because from first glance it seems too good to be true!
               </p>
             </Testimonial>
           </div>
