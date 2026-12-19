@@ -27,7 +27,8 @@
   },
   "dependencies": {
     "@react-router/node": "^8.0.0",
-    "isbot": "^5"
+    "isbot": "^5",
+    "sheetcode": "0.1.2"
   },
   "devDependencies": {
     "@css-hooks/react": "4.1.0-next.0",
