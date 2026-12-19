@@ -1990,7 +1990,7 @@ export function createHooksSystem<
               rulesets.push([[hook], [target, onDeclarations]]);
             } else {
               rulesets.push([
-                [`:where(${hook.replace(/&/g, "*")})`],
+                [`:where(${replaceSelectorAmpersands(hook)})`],
                 onDeclarations,
               ]);
             }
@@ -2095,6 +2095,47 @@ function createHash(value: string) {
   }
 
   return encoded;
+}
+
+/**
+ * Replaces `&` placeholders in a selector hook with the universal selector.
+ *
+ * @remarks
+ * Ampersands inside quoted strings (e.g. `&[href*="?a=1&b=2"]`), comments, and
+ * escape sequences are literal text, not placeholders, so they are left
+ * untouched.
+ *
+ * @param selector - The selector hook to rewrite
+ *
+ * @returns The selector with each placeholder `&` replaced by `*`
+ */
+function replaceSelectorAmpersands(selector: string): string {
+  let result = "";
+  let quote: string | null = null;
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (quote !== null) {
+      result += char;
+      if (char === "\\" && i + 1 < selector.length) {
+        result += selector[++i];
+      } else if (char === quote) {
+        quote = null;
+      }
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      result += char;
+    } else if (char === "/" && selector[i + 1] === "*") {
+      const end = selector.indexOf("*/", i + 2);
+      const commentEnd = end === -1 ? selector.length : end + 2;
+      result += selector.slice(i, commentEnd);
+      i = commentEnd - 1;
+    } else if (char === "\\" && i + 1 < selector.length) {
+      result += char + selector[++i];
+    } else {
+      result += char === "&" ? "*" : char;
+    }
+  }
+  return result;
 }
 
 function unary<Argument, Result>(

@@ -291,6 +291,19 @@ describe("`styleSheet` function", () => {
       expected.toString().replace(/[*;]/g, ""),
     );
   });
+
+  it("does not replace ampersands inside quoted attribute values", () => {
+    const { createHooks } = createHooksSystem<CSS.Properties>();
+    const { styleSheet } = createHooks(
+      '&[href*="?a=1&b=2"]',
+      "&[data-label='a&b']",
+      '&[data-label="a\\"&b"]',
+    );
+    const css = styleSheet();
+    assert.ok(css.includes(':where(*[href*="?a=1&b=2"])'), css);
+    assert.ok(css.includes(":where(*[data-label='a&b'])"), css);
+    assert.ok(css.includes(':where(*[data-label="a\\"&b"])'), css);
+  });
 });
 
 describe(`in ${selectedBrowser}`, () => {
