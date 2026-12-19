@@ -4,14 +4,28 @@
  * @packageDocumentation
  */
 
-import type { HooksSystem } from "@css-hooks/core";
+import type {
+  CSSPropertyConflicts as MixedCaseCSSPropertyConflicts,
+  HooksSystem,
+} from "@css-hooks/core";
 import { createHooksSystem } from "@css-hooks/core";
 import type { JSX } from "@solidjs/web" with { "resolution-mode": "import" };
 
-import type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
-
 export type * from "@css-hooks/core";
-export type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
+
+/** A map of conflicting CSS property names. @public */
+export type CSSPropertyConflicts = {
+  [
+    K in Extract<
+      keyof MixedCaseCSSPropertyConflicts,
+      Lowercase<keyof MixedCaseCSSPropertyConflicts>
+    >
+  ]: MixedCaseCSSPropertyConflicts[K] &
+    Extract<
+      keyof MixedCaseCSSPropertyConflicts,
+      Lowercase<keyof MixedCaseCSSPropertyConflicts>
+    >;
+};
 
 const hooksSystem = createHooksSystem<
   JSX.CSSProperties,

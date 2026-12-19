@@ -4,14 +4,22 @@
  * @packageDocumentation
  */
 
-import type { HooksSystem } from "@css-hooks/core";
+import type {
+  CSSPropertyConflicts as MixedCaseCSSPropertyConflicts,
+  HooksSystem,
+} from "@css-hooks/core";
 import { createHooksSystem } from "@css-hooks/core";
 import type { CSSProperties } from "react";
 
-import type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
-
 export type * from "@css-hooks/core";
-export type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
+
+/** A map of conflicting CSS property names. @public */
+export type CSSPropertyConflicts = {
+  [
+    K in Exclude<keyof MixedCaseCSSPropertyConflicts, `${string}-${string}`>
+  ]: MixedCaseCSSPropertyConflicts[K] &
+    Exclude<keyof MixedCaseCSSPropertyConflicts, `${string}-${string}`>;
+};
 
 /** Unitless properties observed in Chromium, Firefox, and WebKit */
 const UNITLESS =

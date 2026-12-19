@@ -21,6 +21,11 @@ pseudo-elements like `::before` and `::after`, and styling for markup you do not
 control. Prefer inline styles where possible. Otherwise, keep the rule in a
 stylesheet.
 
+A plain `.css` file works. If you'd rather write stylesheet rules as typed
+objects in TypeScript,
+[Sheetcode](https://github.com/nsaunders/sheetcode/tree/latest) provides a
+simple function to convert them to CSS.
+
 ## How can an ancestor apply styles to a descendant element?
 
 Hooks do not allow an ancestor to style a descendant directly. Instead, a hook

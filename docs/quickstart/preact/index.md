@@ -22,7 +22,7 @@ cd css-hooks-playground
 <!-- quickstart: install -->
 
 ```bash
-npm install @css-hooks/preact
+npm install @css-hooks/preact@next
 ```
 
 <!-- /quickstart -->
