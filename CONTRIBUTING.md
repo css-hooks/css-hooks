@@ -177,16 +177,23 @@ Use one of these types:
 - `fix`: a defect fix
 - `misc`: any change outside `packages/`, or any other change not covered above
 
-Write the description in lowercase without ending punctuation.
+Write the header description in lowercase without ending punctuation.
 
-Briefly explain the change in the commit body using complete sentences. Prefer
-lowercase except for proper nouns and case-sensitive names such as code symbols.
-Use a bulleted list when the change addresses multiple issues that differ enough
-to warrant separate points, and begin each bullet with a capital letter. Do not
-use a bulleted list for a single issue. Omit verification steps unless they
-differ from the checks in [next.yml](.github/workflows/next.yml).
+Briefly explain the change in the commit body. Use complete sentences and
+capitalize the first word of each sentence. Use a bulleted list when the change
+addresses multiple issues that differ enough to warrant separate points, and
+begin each bullet with a capital letter. Do not use a bulleted list for a single
+issue. Omit verification steps unless they differ from the checks in
+[next.yml](.github/workflows/next.yml).
 
 ### Pull requests
 
 Match the pull request title to the commit header and the pull request
 description to the commit body.
+
+### Releases
+
+Merge PRs into `next` using merge commits, not squash or rebase. Only those
+direct merges affect versions and release notes; internal feature-branch merges
+are ignored. Promote `next` into `latest` through the managed
+`misc: release latest` PR, also using a merge commit.

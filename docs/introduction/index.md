@@ -74,9 +74,9 @@ Building on inline styles, CSS Hooks provides
 
 ## How it fits with CSS
 
-CSS Hooks cannot replace stylesheets entirely, but it can reduce them to a
-maintainable scale. You can reserve them for rules that must live there, such as
-keyframes, pseudo-elements, and rules that target markup outside your control.
+By enabling broader use of inline styles, CSS Hooks can reduce stylesheets to a
+maintainable scale. Stylesheets remain the natural home for rules like
+`@keyframes` and pseudo-elements, which can’t be expressed as inline styles.
 
 CSS Hooks itself renders one small stylesheet amounting to "plumbing code" for
 evaluating declared hooks. It does not create a ruleset for every component or

@@ -63,7 +63,7 @@ Description
 
 </td><td>
 
-A map of conflicting CSS property names
+A map of conflicting CSS property names.
 
 
 </td></tr>

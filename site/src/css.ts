@@ -1,10 +1,37 @@
 import { createHooks, mergeStyles } from "@css-hooks/react";
 import type { CSSProperties } from "react";
+import { createStyleSheet } from "sheetcode";
 
-export { mergeStyles };
+export { mergeStyles, on, and, or, not, enable, disable };
+
+export const styleSheet = () => globalStyleSheet() + hooksStyleSheet();
+
 export const pageContentTimeline = "--page-content";
+export const animationProgressName = "animation-progress";
+export const animationProgressProperty = `--${animationProgressName}`;
 
-export const { styleSheet, on, and, or, not, enable, disable } = createHooks(
+const globalStyleSheet = () =>
+  createStyleSheet({
+    [`@property ${animationProgressProperty}`]: {
+      syntax: '"<number>"',
+      inherits: false,
+      "initial-value": 1,
+    },
+    [`@keyframes ${animationProgressName}`]: {
+      from: { [animationProgressProperty]: 0 },
+      to: { [animationProgressProperty]: 1 },
+    },
+  });
+
+const {
+  styleSheet: hooksStyleSheet,
+  on,
+  and,
+  or,
+  not,
+  enable,
+  disable,
+} = createHooks(
   "@supports (height: 100dvh)",
   "@supports (animation-timeline: scroll())",
   "@supports (timeline-scope: --a)",

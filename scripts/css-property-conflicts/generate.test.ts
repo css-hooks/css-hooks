@@ -63,27 +63,22 @@ describe("CSS property conflict generation", () => {
   });
 
   it("renders csstype camelCase declarations", async () => {
-    const output = await renderCSSPropertyConflicts(data, new Set(["camel"]));
+    const output = await renderCSSPropertyConflicts(data);
     assert.match(output, /export type CSSPropertyConflicts =/);
     assert.doesNotMatch(output, /CSSPropertyConflictMap/);
     assert.doesNotMatch(output, /CSSPropertyConflicts<CSSProperties>/);
     assert.match(output, /\bWebkitBorderRadius:/);
     assert.doesNotMatch(output, /\bwebkitBorderRadius:/);
-    assert.doesNotMatch(output, /"margin-block"/);
   });
 
   it("renders kebab-case declarations", async () => {
-    const output = await renderCSSPropertyConflicts(data, new Set(["kebab"]));
+    const output = await renderCSSPropertyConflicts(data);
     assert.match(output, /"-webkit-border-radius":/);
     assert.match(output, /"margin-block":/);
-    assert.doesNotMatch(output, /\bmarginBlock:/);
   });
 
-  it("renders cross-casing aliases when both casings are selected", async () => {
-    const output = await renderCSSPropertyConflicts(
-      data,
-      new Set(["camel", "kebab"]),
-    );
+  it("renders cross-casing aliases as conflicts", async () => {
+    const output = await renderCSSPropertyConflicts(data);
     const marginBlockEntry = output.slice(
       output.indexOf("  marginBlock:"),
       output.indexOf(";", output.indexOf("  marginBlock:")),

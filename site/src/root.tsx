@@ -25,6 +25,8 @@ import { NavLink } from "./components/nav-link.tsx";
 import { ScreenReaderOnly } from "./components/screen-reader-only.tsx";
 import {
   and,
+  animationProgressName,
+  animationProgressProperty,
   dark,
   darkFlag,
   mergeStyles,
@@ -38,6 +40,8 @@ import { createMetaDescriptors } from "./data/meta.ts";
 import { themeAttr, themeKey, themes } from "./data/themes.ts";
 import { black, gray, purple, white } from "./design/colors.ts";
 import { sansSerif } from "./design/typography.ts";
+
+const animationProgressBlur = `blur(calc(var(${animationProgressProperty}, 1) * 32px))`;
 
 export const meta: Route.MetaFunction = createMetaDescriptors({
   description:
@@ -187,11 +191,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
         <style dangerouslySetInnerHTML={{ __html: styleSheet() }} />
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `@property --animation-progress { syntax: "<number>"; inherits: false; initial-value: 1; } @keyframes animation-progress { from { --animation-progress: 0; } to { --animation-progress: 1; } }`,
-          }}
-        />
       </head>
       <body
         style={{
@@ -251,10 +250,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   position: "absolute",
                   inset: 0,
                   zIndex: -1,
-                  WebkitBackdropFilter:
-                    "blur(calc(var(--animation-progress, 1) * 32px))",
-                  backdropFilter:
-                    "blur(calc(var(--animation-progress, 1) * 32px))",
+                  WebkitBackdropFilter: animationProgressBlur,
+                  backdropFilter: animationProgressBlur,
                 },
                 // shortcut: unsupported scroll timelines keep static frost; add a fallback if timing is required there.
                 on(
@@ -265,7 +262,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       )
                     : "@supports (animation-timeline: scroll())",
                   {
-                    animationName: "animation-progress",
+                    animationName: animationProgressName,
                     animationDuration: "1s",
                     animationTimingFunction: isHome
                       ? "steps(1, end)"

@@ -4,14 +4,11 @@
  * @packageDocumentation
  */
 
-import type { HooksSystem } from "@css-hooks/core";
+import type { CSSPropertyConflicts, HooksSystem } from "@css-hooks/core";
 import { createHooksSystem } from "@css-hooks/core";
 import type { CSSProperties } from "preact";
 
-import type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
-
 export type * from "@css-hooks/core";
-export type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
 
 /** Unitless properties observed in Chromium, Firefox, and WebKit */
 const UNITLESS =

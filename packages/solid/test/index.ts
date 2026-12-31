@@ -1,4 +1,9 @@
+import type { CSSPropertyConflicts } from "../src/index.ts";
 import { createHooks, mergeStyles } from "../src/index.ts";
+
+"margin-top" satisfies CSSPropertyConflicts["margin"];
+// @ts-expect-error Solid's conflict lists exclude camelCase spellings
+"marginTop" satisfies CSSPropertyConflicts["margin"];
 
 {
   const { on } = createHooks("&");

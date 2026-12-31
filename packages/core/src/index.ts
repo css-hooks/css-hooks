@@ -4,6 +4,8 @@
  * @packageDocumentation
  */
 
+export type { CSSPropertyConflicts } from "./css-property-conflicts.ts";
+
 /**
  * A term or logical combination thereof
  *
@@ -1889,19 +1891,25 @@ export function createHooksSystem<
       throw new Error(`Invalid condition: ${JSON.stringify(condition)}`);
     };
 
+    let styleSheet: string | null = null;
+
     return {
       enable: (...flags: [string, ...string[]]) =>
         flagDeclarations(flags, true),
       disable: (...flags: [string, ...string[]]) =>
         flagDeclarations(flags, false),
       styleSheet() {
+        if (styleSheet !== null) {
+          return styleSheet;
+        }
+
         type Ruleset = [string[], { [P: string]: string } | Ruleset];
 
         const parityVariable = "--ch-parity";
         const evenQuery = `@container not style(${parityVariable}:${space})`;
         const oddQuery = `@container style(${parityVariable}:${space})`;
 
-        return hooks
+        return (styleSheet = hooks
           .flatMap((hook): Ruleset[] => {
             const hookHash = hookHashes.get(hook)!;
 
@@ -2019,7 +2027,7 @@ export function createHooksSystem<
                 .join(newline)}${newline}${indent}}`;
             }),
           )
-          .join(newline);
+          .join(newline));
       },
       and: (...and) => ({ and }),
       or: (...or) => ({ or }),

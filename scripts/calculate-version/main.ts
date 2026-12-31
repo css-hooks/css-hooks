@@ -23,11 +23,11 @@ async function getTags() {
     : [];
 }
 
-async function getCommits(sinceRef?: string) {
+async function getCommits(head: string, sinceRef?: string) {
   const delimiter = "---END---";
 
   const { stdout: log } = await exec(
-    `git log${sinceRef ? ` ${sinceRef}..HEAD` : ""} --merges --pretty=format:%H%n%s%n%b%n${delimiter}`,
+    `git log ${sinceRef ? `${sinceRef}..${head}` : head} --first-parent --merges --pretty=format:%H%n%s%n%b%n${delimiter}`,
   );
 
   if (!log) return [];
@@ -91,7 +91,9 @@ async function main() {
     throw new Error("Could not get latest version tag. Exiting.");
   }
 
-  const commitsSinceLatest = await getCommits(latestTag);
+  // A stable promotion's second parent is the next branch being released.
+  const head = branch === "latest" ? "HEAD^2" : "HEAD";
+  const commitsSinceLatest = await getCommits(head, latestTag);
 
   let nextVersion: string | null = null;
 
@@ -141,7 +143,7 @@ async function main() {
   const commitsSinceRelease =
     previousRelease === latestTag
       ? commitsSinceLatest
-      : await getCommits(previousRelease);
+      : await getCommits(head, previousRelease);
 
   const releaseBody = `## Changes since ${previousRelease}${commitsSinceRelease
     .filter(

@@ -523,84 +523,80 @@ export default function Home({
                   framework: "Solid",
                   logo: (
                     <svg
+                      viewBox="0 0 200.97 187.15"
                       style={{ height: 160, maxWidth: "100%" }}
-                      viewBox="0 0 166 155.3"
+                      fill="none"
+                      role="img"
+                      aria-label="Solid"
                     >
+                      <title>Solid</title>
                       <defs>
                         <linearGradient
-                          id="a"
-                          x1="27.5"
-                          x2="152"
-                          y1="3"
-                          y2="63.5"
+                          id="sheen-a"
+                          x1="69.7992"
+                          y1="15.8502"
+                          x2="191.203"
+                          y2="65.7034"
                           gradientUnits="userSpaceOnUse"
                         >
-                          <stop offset="0.1" stopColor="#76b3e1" />
-                          <stop offset="0.3" stopColor="#dcf2fd" />
-                          <stop offset="1" stopColor="#76b3e1" />
+                          <stop
+                            style={mergeStyles(
+                              { stopColor: "#008EDC" },
+                              on(dark, { stopColor: "#65C5FF" }),
+                            )}
+                          />
+                          <stop
+                            offset="1"
+                            style={mergeStyles(
+                              { stopColor: "#0265B2" },
+                              on(dark, { stopColor: "#0AA0EF" }),
+                            )}
+                          />
                         </linearGradient>
                         <linearGradient
-                          id="b"
-                          x1="95.8"
-                          x2="74"
-                          y1="32.6"
-                          y2="105.2"
+                          id="sheen-b"
+                          x1="161.665"
+                          y1="65.8232"
+                          x2="-0.983195"
+                          y2="133.997"
                           gradientUnits="userSpaceOnUse"
                         >
-                          <stop offset="0" stopColor="#76b3e1" />
-                          <stop offset="0.5" stopColor="#4377bb" />
-                          <stop offset="1" stopColor="#1f3b77" />
-                        </linearGradient>
-                        <linearGradient
-                          id="c"
-                          x1="18.4"
-                          x2="144.3"
-                          y1="64.2"
-                          y2="149.8"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop offset="0" stopColor="#315aa9" />
-                          <stop offset="0.5" stopColor="#518ac8" />
-                          <stop offset="1" stopColor="#315aa9" />
-                        </linearGradient>
-                        <linearGradient
-                          id="d"
-                          x1="75.2"
-                          x2="24.4"
-                          y1="74.5"
-                          y2="260.8"
-                          gradientUnits="userSpaceOnUse"
-                        >
-                          <stop offset="0" stopColor="#4377bb" />
-                          <stop offset="0.5" stopColor="#1a336b" />
-                          <stop offset="1" stopColor="#1a336b" />
+                          <stop
+                            style={mergeStyles(
+                              { stopColor: "#0265B2" },
+                              on(dark, { stopColor: "#0AA0EF" }),
+                            )}
+                          />
+                          <stop
+                            offset="1"
+                            style={mergeStyles(
+                              { stopColor: "#008EDC" },
+                              on(dark, { stopColor: "#65C5FF" }),
+                            )}
+                          />
                         </linearGradient>
                       </defs>
                       <path
-                        fill="#76b3e1"
-                        d="M163 35S110-4 69 5l-3 1c-6 2-11 5-14 9l-2 3-15 26 26 5c11 7 25 10 38 7l46 9 18-30z"
+                        d="M200.972 39.4325C200.972 39.4325 133.981 -9.6248 82.1586 1.69612L78.3667 2.954C70.7829 5.46976 64.463 9.2434 60.6711 14.2749L58.1432 18.0486L39.1836 50.7535L72.0468 57.0429C85.9505 65.848 103.646 69.6217 120.078 65.848L178.22 77.1689L200.972 39.4325Z"
+                        fill="url(#sheen-a)"
                       />
                       <path
-                        fill="url(#a)"
-                        d="M163 35S110-4 69 5l-3 1c-6 2-11 5-14 9l-2 3-15 26 26 5c11 7 25 10 38 7l46 9 18-30z"
-                        opacity="0.3"
+                        d="M60.6725 39.4325L55.6166 40.6904C34.1291 46.9798 27.8093 67.1059 39.185 84.7163C51.8247 101.069 78.3681 109.874 99.8556 103.584L178.222 77.169C178.222 77.169 111.231 28.1116 60.6725 39.4325Z"
+                        style={mergeStyles(
+                          { fill: "#0A4593" },
+                          on(dark, { fill: "#ffffff" }),
+                        )}
                       />
                       <path
-                        fill="#518ac8"
-                        d="M52 35l-4 1c-17 5-22 21-13 35 10 13 31 20 48 15l62-21S92 26 52 35z"
+                        d="M164.316 96.0372C157.24 87.239 147.685 80.7432 136.876 77.3818C126.068 74.0203 114.497 73.9462 103.646 77.1689L25.2794 102.327L0 146.352L141.565 170.252L166.844 124.968C171.9 116.163 170.636 106.1 164.316 96.0372Z"
+                        fill="url(#sheen-b)"
                       />
                       <path
-                        fill="url(#b)"
-                        d="M52 35l-4 1c-17 5-22 21-13 35 10 13 31 20 48 15l62-21S92 26 52 35z"
-                        opacity="0.3"
-                      />
-                      <path
-                        fill="url(#c)"
-                        d="M134 80a45 45 0 00-48-15L24 85 4 120l112 19 20-36c4-7 3-15-2-23z"
-                      />
-                      <path
-                        fill="url(#d)"
-                        d="M114 115a45 45 0 00-48-15L4 120s53 40 94 30l3-1c17-5 23-21 13-34z"
+                        d="M139.037 141.108C131.96 132.309 122.406 125.814 111.597 122.452C100.788 119.091 89.2174 119.017 78.3662 122.239L0 147.397C0 147.397 66.9904 197.712 118.813 185.133L122.605 183.876C144.093 177.586 151.676 157.46 139.037 141.108Z"
+                        style={mergeStyles(
+                          { fill: "#0A4593" },
+                          on(dark, { fill: "#ffffff" }),
+                        )}
                       />
                     </svg>
                   ),
@@ -733,20 +729,6 @@ export default function Home({
               </p>
             </Testimonial>
             <Testimonial
-              href="https://twitter.com/ryanflorence/status/1729501647313748410"
-              author={
-                <TestimonialAuthor
-                  name="Ryan Florence"
-                  handle="ryanflorence"
-                  avatar="https://github.com/ryanflorence.png"
-                />
-              }
-            >
-              <p style={{ margin: 0 }}>
-                That’s how I always wished the style prop worked!
-              </p>
-            </Testimonial>
-            <Testimonial
               href="https://twitter.com/mryechkin/status/1730695960781545538"
               author={
                 <TestimonialAuthor
@@ -779,6 +761,35 @@ export default function Home({
               <p style={{ margin: 0 }}>Will be trying it out for sure!</p>
             </Testimonial>
             <Testimonial
+              href="https://x.com/colinhacks/status/2130369166389727617"
+              author={
+                <TestimonialAuthor
+                  name="Colin McDonnell"
+                  handle="colinhacks"
+                  avatar="https://github.com/colinhacks.png"
+                />
+              }
+            >
+              <p style={{ margin: 0 }}>
+                css hooks is still one of the coolest and most underutilized
+                things in frontend
+              </p>
+            </Testimonial>
+            <Testimonial
+              href="https://twitter.com/ryanflorence/status/1729501647313748410"
+              author={
+                <TestimonialAuthor
+                  name="Ryan Florence"
+                  handle="ryanflorence"
+                  avatar="https://github.com/ryanflorence.png"
+                />
+              }
+            >
+              <p style={{ margin: 0 }}>
+                That’s how I always wished the style prop worked!
+              </p>
+            </Testimonial>
+            <Testimonial
               href="https://twitter.com/Julien_Delort/status/1730949885891842315"
               author={
                 <TestimonialAuthor
@@ -790,21 +801,6 @@ export default function Home({
             >
               <p style={{ margin: 0 }}>
                 I was _hooked_ at &quot;no build step&quot;!
-              </p>
-            </Testimonial>
-            <Testimonial
-              href="https://twitter.com/b_e_n_t_e_n_/status/1733210680030072993"
-              author={
-                <TestimonialAuthor
-                  name="Benton Boychuk-Chorney"
-                  handle="b_e_n_t_e_n_"
-                  avatar="https://github.com/b3nten.png"
-                />
-              }
-            >
-              <p style={{ margin: 0 }}>
-                I’m curious if there is a &quot;catch&quot; to css hooks,
-                because from first glance it seems too good to be true!
               </p>
             </Testimonial>
           </div>

@@ -43,29 +43,3 @@ A style merger configured to use Preact’s `CSSProperties` type.
 </td></tr>
 </tbody></table>
 
-## Type Aliases
-
-<table><thead><tr><th>
-
-Type Alias
-
-
-</th><th>
-
-Description
-
-
-</th></tr></thead>
-<tbody><tr><td>
-
-[CSSPropertyConflicts](./preact.csspropertyconflicts.md)
-
-
-</td><td>
-
-A map of conflicting CSS property names
-
-
-</td></tr>
-</tbody></table>
-

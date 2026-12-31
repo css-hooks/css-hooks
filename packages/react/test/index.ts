@@ -4,11 +4,16 @@ import { before, describe, it } from "node:test";
 import { cssPropertyInventory } from "@test/css-property-inventory";
 import type { CSSProperties } from "react";
 
+import type { CSSPropertyConflicts } from "../src/index.ts";
 import {
   _stringifyValue as stringifyValue,
   createHooks,
   mergeStyles,
 } from "../src/index.ts";
+
+"marginTop" satisfies CSSPropertyConflicts["margin"];
+// @ts-expect-error React's conflict lists exclude kebab-case spellings
+"margin-top" satisfies CSSPropertyConflicts["margin"];
 
 describe("`stringifyValue` function", () => {
   it("returns a string as-is", () => {
