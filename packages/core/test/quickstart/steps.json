@@ -1,6 +1,6 @@
 {
   "create": "npm create vite@latest css-hooks-playground -- --template vanilla-ts",
-  "install": "npm install @css-hooks/core@next csstype",
+  "install": "npm install @css-hooks/core csstype",
   "steps": [
     {
       "source": "css.ts",

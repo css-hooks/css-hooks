@@ -1,6 +1,6 @@
 {
   "create": "npm create vite@latest css-hooks-playground -- --template react-ts",
-  "install": "npm install @css-hooks/react@next",
+  "install": "npm install @css-hooks/react",
   "steps": [
     {
       "source": "css.ts",
