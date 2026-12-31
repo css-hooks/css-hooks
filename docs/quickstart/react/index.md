@@ -22,7 +22,7 @@ cd css-hooks-playground
 <!-- quickstart: install -->
 
 ```bash
-npm install @css-hooks/react
+npm install @css-hooks/react@next
 ```
 
 <!-- /quickstart -->
