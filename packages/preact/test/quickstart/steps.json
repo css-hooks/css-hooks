@@ -1,6 +1,6 @@
 {
   "create": "npm create vite@latest css-hooks-playground -- --template preact-ts",
-  "install": "npm install @css-hooks/preact",
+  "install": "npm install @css-hooks/preact@next",
   "steps": [
     {
       "source": "css.ts",

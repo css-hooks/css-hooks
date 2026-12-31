@@ -22,7 +22,7 @@ cd css-hooks-playground
 <!-- quickstart: install -->
 
 ```bash
-npm install @css-hooks/core csstype
+npm install @css-hooks/core@next csstype
 ```
 
 <!-- /quickstart -->
